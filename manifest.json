@@ -1,0 +1,23 @@
+{
+  "Name": "App Badges",
+  "Author": "cptsoviet",
+  "Description": "Launch an app; shows its unread count as a red badge (from the desktop's Unity LauncherEntry signals, the same ones KDE's taskbar uses).",
+  "Version": "1.0.0",
+  "Category": "App Badges",
+  "CategoryIcon": "icons/category",
+  "Icon": "icons/plugin",
+  "CodePath": "start.sh",
+  "SDKVersion": 2,
+  "OS": [{ "Platform": "linux", "MinimumVersion": "1.0" }],
+  "Software": { "MinimumVersion": "5.0" },
+  "Actions": [
+    {
+      "UUID": "io.github.cptsoviet.appbadges.app",
+      "Name": "App with badge",
+      "Tooltip": "Launch an app and show its unread count",
+      "Icon": "icons/action",
+      "PropertyInspectorPath": "pi/index.html",
+      "States": [{ "Image": "icons/action" }]
+    }
+  ]
+}

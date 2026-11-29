@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="210" viewBox="0 0 720 210">
+  <title>App Badges: Stream Deck keys showing app icons with red unread badges</title>
+  <defs>
+    <linearGradient id="chat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb3ff"/><stop offset="1" stop-color="#1f7ae0"/></linearGradient>
+    <linearGradient id="voice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c8cff"/><stop offset="1" stop-color="#5b5bd6"/></linearGradient>
+    <linearGradient id="mail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb648"/><stop offset="1" stop-color="#f08a24"/></linearGradient>
+    <linearGradient id="notes" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b77cff"/><stop offset="1" stop-color="#7d4ad9"/></linearGradient>
+  </defs>
+  <rect width="720" height="210" rx="26" fill="#141418"/>
+
+  <!-- key 1: chat app, 3 unread -->
+  <g transform="translate(30 33)">
+    <rect width="144" height="144" rx="20" fill="#000"/>
+    <rect x="16" y="16" width="112" height="112" rx="26" fill="url(#chat)"/>
+    <path d="M44 52h56a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10H70l-16 13v-13h-10a10 10 0 0 1-10-10V62a10 10 0 0 1 10-10z" fill="#fff"/>
+    <rect x="94" y="4" width="46" height="46" rx="23" fill="#e5383b" stroke="#1b1b1f" stroke-width="3"/>
+    <text x="117" y="38" font-family="Inter, 'Noto Sans', sans-serif" font-weight="700" font-size="31" fill="#fff" text-anchor="middle">3</text>
+  </g>
+
+  <!-- key 2: voice chat app (headset with mic), 12 unread -->
+  <g transform="translate(202 33)">
+    <rect width="144" height="144" rx="20" fill="#000"/>
+    <rect x="16" y="16" width="112" height="112" rx="26" fill="url(#voice)"/>
+    <path d="M44 84v-8a28 28 0 0 1 56 0v8" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <rect x="38" y="78" width="16" height="26" rx="6" fill="#fff"/><rect x="90" y="78" width="16" height="26" rx="6" fill="#fff"/>
+    <path d="M46 102c0 8 6 13 16 13h8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="66" y="109" width="18" height="12" rx="6" fill="#fff"/>
+    <rect x="84" y="4" width="56" height="46" rx="23" fill="#e5383b" stroke="#1b1b1f" stroke-width="3"/>
+    <text x="112" y="38" font-family="Inter, 'Noto Sans', sans-serif" font-weight="700" font-size="31" fill="#fff" text-anchor="middle">12</text>
+  </g>
+
+  <!-- key 3: mail app, 99+ unread -->
+  <g transform="translate(374 33)">
+    <rect width="144" height="144" rx="20" fill="#000"/>
+    <rect x="16" y="16" width="112" height="112" rx="26" fill="url(#mail)"/>
+    <rect x="38" y="50" width="68" height="48" rx="7" fill="#fff"/>
+    <path d="M40 54l32 24 32-24" fill="none" stroke="#f08a24" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="70" y="4" width="70" height="46" rx="23" fill="#e5383b" stroke="#1b1b1f" stroke-width="3"/>
+    <text x="105" y="38" font-family="Inter, 'Noto Sans', sans-serif" font-weight="700" font-size="31" fill="#fff" text-anchor="middle">99+</text>
+  </g>
+
+  <!-- key 4: app with nothing unread: no badge -->
+  <g transform="translate(546 33)">
+    <rect width="144" height="144" rx="20" fill="#000"/>
+    <rect x="16" y="16" width="112" height="112" rx="26" fill="url(#notes)"/>
+    <rect x="46" y="40" width="52" height="64" rx="6" fill="#fff"/>
+    <path d="M56 56h32M56 68h32M56 80h20" stroke="#7d4ad9" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

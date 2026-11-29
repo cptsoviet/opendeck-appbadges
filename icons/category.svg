@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+  <!-- monochrome sidebar glyph: app grid with a badge dot -->
+  <g fill="#fff"><rect x="8" y="16" width="13" height="13" rx="3.5"/><rect x="25" y="16" width="13" height="13" rx="3.5"/><rect x="8" y="33" width="13" height="13" rx="3.5"/><rect x="25" y="33" width="13" height="13" rx="3.5"/></g>
+  <circle cx="43" cy="13" r="9" fill="#fff"/>
+</svg>

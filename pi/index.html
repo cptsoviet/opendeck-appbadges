@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: sans-serif; font-size: 13px; color: #ddd; background: transparent; margin: 8px; }
+  label { display: block; margin: 10px 0 4px; }
+  select, input { width: 100%; box-sizing: border-box; padding: 4px; background: #2b2b31; color: #eee; border: 1px solid #555; border-radius: 4px; }
+  .hint { color: #999; font-size: 11px; margin-top: 4px; }
+</style>
+</head>
+<body>
+  <label for="app">App</label>
+  <select id="app"><option value="">Loading apps…</option></select>
+  <div class="hint" id="count"></div>
+
+  <label for="icon">Custom icon (optional)</label>
+  <input id="icon" type="text" placeholder="/path/to/icon.png or .svg">
+  <div class="hint">Empty = the app's icon from your icon theme. Pressing the key opens the app.</div>
+
+<script>
+let ws, uuid, action, settings = {}, counts = {};
+
+function save() {
+  settings.app = document.getElementById("app").value;
+  settings.icon = document.getElementById("icon").value.trim();
+  ws.send(JSON.stringify({ event: "setSettings", context: uuid, payload: settings }));
+  showCount();
+}
+
+function showCount() {
+  const c = counts[settings.app];
+  document.getElementById("count").textContent = !settings.app ? "" :
+    c ? `Last unread count: ${c.visible ? c.count : 0}` : "No unread count received from this app yet (it sends one when the count changes).";
+}
+
+// called by OpenDeck (Stream Deck SDK property inspector protocol)
+function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, actionInfo) {
+  uuid = inUUID;
+  const ai = typeof actionInfo === "string" ? JSON.parse(actionInfo) : actionInfo;
+  action = ai.action;
+  settings = (ai.payload && ai.payload.settings) || {};
+  document.getElementById("icon").value = settings.icon || "";
+
+  ws = new WebSocket("ws://127.0.0.1:" + port);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ event: registerEvent, uuid }));
+    ws.send(JSON.stringify({ event: "sendToPlugin", action, context: uuid, payload: { want: "apps" } }));
+  };
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.event !== "sendToPropertyInspector" || !msg.payload.apps) return;
+    counts = msg.payload.counts || {};
+    const sel = document.getElementById("app");
+    sel.innerHTML = '<option value="">— choose an app —</option>' +
+      msg.payload.apps.map(a => `<option value="${a.id}">${a.name.replace(/</g, "&lt;")}</option>`).join("");
+    sel.value = settings.app || "";
+    showCount();
+  };
+}
+
+document.getElementById("app").addEventListener("change", save);
+document.getElementById("icon").addEventListener("change", save);
+</script>
+</body>
+</html>
