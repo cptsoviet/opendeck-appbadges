@@ -28,8 +28,17 @@ minute), with no icon files to hunt down or set per key.
   per key.
 - **Key image:** an SVG made of the icon plus a pill-shaped badge. It shows `99+` above 99 and
   is hidden at zero.
-- **Launching:** `gtk-launch <desktop-id>`. For single-instance apps, this brings an app that's
-  already running to the front.
+- **Launching:** `gtk-launch <desktop-id>`.
+- **Press:** bring the app's window to the front. If the app has several windows, repeated
+  presses cycle through them. Minimized windows are restored, and windows on another virtual
+  desktop are followed there. If the app isn't running, it's launched.
+- **Hold (half a second):** open a new window. This uses the app's own "new window" action when
+  its desktop entry has one (Firefox, Chrome, VS Code, Konsole, …); otherwise it's a normal
+  launch. If the app isn't running, it's launched.
+
+  Window handling uses KWin's D-Bus API (`/WindowsRunner` and `getWindowInfo`), so it needs
+  **KDE Plasma**. On other desktops the key simply launches the app. Windows are matched to the
+  app by desktop entry name, window class, binary or Flatpak command.
 - **No dependencies:** plain Node.js, using its built-in WebSocket (Node 22 or newer).
 
 ## Requirements

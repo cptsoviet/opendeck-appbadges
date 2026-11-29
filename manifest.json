@@ -2,7 +2,7 @@
   "Name": "App Badges",
   "Author": "cptsoviet",
   "Description": "Launch an app; shows its unread count as a red badge (from the desktop's Unity LauncherEntry signals, the same ones KDE's taskbar uses).",
-  "Version": "1.0.0",
+  "Version": "1.1.0",
   "Category": "App Badges",
   "CategoryIcon": "icons/category",
   "Icon": "icons/plugin",

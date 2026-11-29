@@ -225,6 +225,121 @@ function launch(appId) {
   p.unref();
 }
 
+// ---------- press / hold ----------
+//   press -> bring the app's window to the front; repeated presses cycle
+//            through its windows. Not running -> launch it.
+//   hold  -> (HOLD_MS) open a new window. Not running -> launch it.
+// Window handling uses KWin's D-Bus API (KDE Plasma). Elsewhere, or if KWin
+// can't be reached, both just launch the app as before.
+
+const { execFile } = require("child_process");
+function gdbus(args) {
+  return new Promise((resolve) => {
+    execFile("gdbus", ["call", "--session", ...args], { timeout: 3000 }, (err, out) => resolve(err ? null : out));
+  });
+}
+
+// All normal windows of the app: [{ id, uuid }] in a stable order.
+async function appWindows(app, entry) {
+  const all = await gdbus(["--dest", "org.kde.KWin", "--object-path", "/WindowsRunner", "--method", "org.kde.krunner1.Match", "window"]);
+  if (all === null) return null; // no KWin
+  const uuids = [...new Set([...all.matchAll(/'0_(\{[0-9a-f-]+\})'/g)].map((m) => m[1]))];
+  // what this app's windows can be called: desktop id, StartupWMClass, binary
+  // name, a Flatpak's --command, and the distinctive parts of a reverse-DNS id
+  // (X11 apps such as com.bitwarden.desktop just say "bitwarden")
+  const argv = execArgv(entry.Exec || "");
+  const bin = (argv[0] || "").split("/").pop();
+  const cmd = (argv.find((a) => a.startsWith("--command=")) || "").slice(10).split("/").pop();
+  const generic = new Set(["com", "org", "io", "net", "dev", "github", "gitlab", "desktop", "app", "kde", "gnome", "freedesktop", "flatpak"]);
+  const parts = app.id.split(".").filter((p) => p.length > 2 && !generic.has(p.toLowerCase()));
+  const names = new Set([app.id, entry.StartupWMClass, bin === "flatpak" ? "" : bin, cmd, ...(app.id.includes(".") ? parts : [])]
+    .filter(Boolean).map((s) => s.toLowerCase().replace(/\.(sh|appimage|bin|exe)$/, "")));
+  const infos = await Promise.all(uuids.map((u) =>
+    gdbus(["--dest", "org.kde.KWin", "--object-path", "/KWin", "--method", "org.kde.KWin.getWindowInfo", u])));
+  const prop = (s, k) => { const m = s.match(new RegExp(`'${k}': <'?([^'>]*)'?>`)); return m ? m[1] : ""; };
+  const out = [];
+  uuids.forEach((u, i) => {
+    const s = infos[i];
+    if (!s || prop(s, "skipTaskbar") === "true") return;
+    const keys = [prop(s, "desktopFile"), prop(s, "resourceClass"), prop(s, "resourceName")].map((x) => x.toLowerCase());
+    if (keys.some((x) => x && names.has(x))) out.push({ id: "0_" + u, uuid: u });
+  });
+  return out.sort((a, b) => a.uuid.localeCompare(b.uuid));
+}
+
+const cursor = new Map(); // app id -> uuid of the window we activated last
+async function focusOrLaunch(app, entry) {
+  const wins = await appWindows(app, entry);
+  if (!wins || wins.length === 0) return launch(app.id);
+  const last = cursor.get(app.id);
+  const i = wins.findIndex((w) => w.uuid === last);
+  const next = wins[(i + 1) % wins.length]; // i = -1 -> first window
+  cursor.set(app.id, next.uuid);
+  const r = await gdbus(["--dest", "org.kde.KWin", "--object-path", "/WindowsRunner", "--method", "org.kde.krunner1.Run", next.id, ""]);
+  if (r === null) launch(app.id);
+}
+
+// [Desktop Action …] sections: { id: { Name, Exec } }
+function desktopActions(file) {
+  const out = {};
+  let cur = null;
+  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+    const h = line.match(/^\[Desktop Action ([^\]]+)\]/);
+    if (h) { cur = out[h[1]] = {}; continue; }
+    if (line.startsWith("[")) { cur = null; continue; }
+    const m = cur && line.match(/^(Name|Exec)=(.*)$/);
+    if (m) cur[m[1]] = m[2];
+  }
+  return out;
+}
+
+// Exec= value -> argv, per the desktop entry spec (quotes, escapes, field codes)
+function execArgv(exec) {
+  const args = [];
+  let cur = "", q = false, any = false;
+  for (let i = 0; i < exec.length; i++) {
+    const c = exec[i];
+    if (q && c === "\\" && i + 1 < exec.length) { cur += exec[++i]; continue; }
+    if (c === '"') { q = !q; any = true; continue; }
+    if (!q && /\s/.test(c)) { if (cur || any) args.push(cur); cur = ""; any = false; continue; }
+    cur += c;
+  }
+  if (cur || any) args.push(cur);
+  return args.map((a) => a.replace(/%%/g, "\0").replace(/%[fFuUdDnNickvm]/g, "").replace(/\0/g, "%")).filter((a) => a !== "");
+}
+
+function openNewWindow(app) {
+  let actions = {};
+  try { actions = desktopActions(app.file); } catch { /* none */ }
+  // "new-window", "NewWindow", "new-empty-window" … but not "new-private-window"
+  // (and not screenshot actions like "ActiveWindowScreenShot")
+  const id = Object.keys(actions).find((a) => /^new[-_ ]?window$/i.test(a))
+    || Object.keys(actions).find((a) => /^new[-_ ]?\w*[-_ ]?window$/i.test(a) && !/private|incognito/i.test(a));
+  const argv = id && actions[id].Exec ? execArgv(actions[id].Exec) : null;
+  if (!argv || !argv.length) return launch(app.id); // no such action: a normal launch
+  const p = spawn(argv[0], argv.slice(1), { detached: true, stdio: "ignore" });
+  p.on("error", (e) => { log("new window failed", app.id, e.message); launch(app.id); });
+  p.unref();
+}
+
+const HOLD_MS = 500;
+
+async function activate(settings, hold) {
+  const appId = settings && settings.app;
+  if (!appId) return;
+  const app = listApps().find((a) => a.id === appId);
+  if (!app) return launch(appId);
+  let entry = {};
+  try { entry = parseDesktop(app.file); } catch { /* unreadable */ }
+  if (hold) {
+    const wins = await appWindows(app, entry);
+    return wins && wins.length ? openNewWindow(app) : launch(app.id);
+  }
+  return focusOrLaunch(app, entry);
+}
+
+const holdTimers = new Map(); // context -> { timer, held }
+
 ws.onmessage = (ev) => {
   let msg;
   try { msg = JSON.parse(ev.data); } catch { return; }
@@ -241,9 +356,22 @@ ws.onmessage = (ev) => {
       keys.set(context, { settings: (payload && payload.settings) || {} });
       render(context);
       break;
-    case "keyDown":
-      launch((keys.get(context) || {}).settings?.app || payload?.settings?.app);
+    case "keyDown": {
+      const st = (keys.get(context) || {}).settings || payload?.settings;
+      const h = { held: false };
+      h.timer = setTimeout(() => { h.held = true; activate(st, true).catch((e) => log("hold failed", e.message)); }, HOLD_MS);
+      clearTimeout((holdTimers.get(context) || {}).timer);
+      holdTimers.set(context, h);
       break;
+    }
+    case "keyUp": {
+      const h = holdTimers.get(context);
+      holdTimers.delete(context);
+      if (!h) break;
+      clearTimeout(h.timer);
+      if (!h.held) activate((keys.get(context) || {}).settings || payload?.settings, false).catch((e) => log("press failed", e.message));
+      break;
+    }
     case "propertyInspectorDidAppear":
     case "sendToPlugin":
       send({
